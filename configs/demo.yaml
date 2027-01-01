@@ -1,0 +1,44 @@
+# Synthetic local demo configuration. Identifiers are not production values.
+listen: "127.0.0.1:8082"
+admin_listen: "127.0.0.1:9092"
+issuer: "http://127.0.0.1:8082"
+audience: "https://token-exchange.example/broker"
+data_dir: "./data"
+signing_alg: ES256
+access_token_ttl: 5m
+clock_skew: 60s
+max_act_depth: 3
+policy_file: "policies/demo.cedar"
+client_id: "token-exchange-broker"
+
+trusted_issuers:
+  - id: github-actions
+    kind: github
+    issuer: "http://127.0.0.1:8083"
+    discovery_url: "http://127.0.0.1:8083/.well-known/openid-configuration"
+    audience: "https://token-exchange.example/broker"
+    algorithms: [ES256]
+  - id: kubernetes
+    kind: kubernetes
+    issuer: "http://127.0.0.1:8084"
+    jwks_url: "http://127.0.0.1:8084/jwks"
+    audience: "https://token-exchange.example/broker"
+    algorithms: [ES256]
+  - id: spiffe
+    kind: spiffe
+    issuer: "http://127.0.0.1:8085"
+    jwks_url: "http://127.0.0.1:8085/jwks"
+    audience: "https://token-exchange.example/broker"
+    algorithms: [ES256]
+  - id: token-mint
+    kind: token_mint
+    issuer: "http://127.0.0.1:8086"
+    jwks_url: "http://127.0.0.1:8086/jwks"
+    audience: "api://orders"
+    algorithms: [ES256]
+    require_typ: at+jwt
+
+audiences:
+  - name: "api://orders"
+    scopes: [orders:read, orders:write]
+    default_scopes: [orders:read]

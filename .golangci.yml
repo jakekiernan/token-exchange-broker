@@ -1,0 +1,32 @@
+version: "2"
+
+run:
+  timeout: 3m
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - misspell
+    - gosec
+    - revive
+  settings:
+    gosec:
+      excludes:
+        - G101
+        - G104
+        - G302
+        - G304
+  exclusions:
+    rules:
+      - path: cmd/demo/
+        linters:
+          - gosec
+          - revive
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

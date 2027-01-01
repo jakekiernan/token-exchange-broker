@@ -129,7 +129,8 @@ Every subject and actor token must pass:
 - `iss` exact match
 - `aud` contains the configured expected audience
 - `exp` required and not expired (clock skew default 60s)
-- `nbf` / `iat` checked when present
+- `iat` required and not too far in the future
+- `nbf` checked when present
 - `jti` required
 - header must not contain `jku` or `x5u`
 
