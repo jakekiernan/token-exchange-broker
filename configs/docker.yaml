@@ -1,0 +1,38 @@
+# Container listen addresses. Replace trusted issuer URLs before any real use.
+listen: "0.0.0.0:8082"
+admin_listen: "127.0.0.1:9092"
+allow_public_listen: true
+issuer: "http://127.0.0.1:8082"
+audience: "https://token-exchange.example/broker"
+data_dir: "/tmp/token-exchange-broker"
+signing_alg: ES256
+access_token_ttl: 5m
+clock_skew: 60s
+max_act_depth: 3
+policy_file: "policies/demo.cedar"
+client_id: "token-exchange-broker"
+
+trusted_issuers:
+  - id: github-actions
+    kind: github
+    issuer: "https://token.actions.githubusercontent.com"
+    discovery_url: "https://token.actions.githubusercontent.com/.well-known/openid-configuration"
+    audience: "https://token-exchange.example/broker"
+    algorithms: [RS256]
+  - id: kubernetes
+    kind: kubernetes
+    issuer: "https://kubernetes.default.svc.cluster.local"
+    jwks_url: "https://kubernetes.default.svc.cluster.local/openid/v1/jwks"
+    audience: "https://token-exchange.example/broker"
+    algorithms: [RS256]
+  - id: spiffe
+    kind: spiffe
+    issuer: "https://spiffe.example/oidc"
+    jwks_url: "https://spiffe.example/oidc/jwks"
+    audience: "https://token-exchange.example/broker"
+    algorithms: [ES256]
+
+audiences:
+  - name: "api://orders"
+    scopes: [orders:read, orders:write]
+    default_scopes: [orders:read]
