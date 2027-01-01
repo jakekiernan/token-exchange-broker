@@ -1,0 +1,8 @@
+/bin/
+/data/
+/coverage.out
+/coverage.html
+*.pem
+!testdata/*.pem
+.idea/
+.vscode/
