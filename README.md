@@ -91,7 +91,9 @@ flowchart LR
 go run ./cmd/broker -config configs/demo.yaml
 ```
 
-`configs/demo.yaml` expects fake issuers on loopback ports 8083–8086. `make demo` starts those issuers. To run the broker alone, point `trusted_issuers` at real JWKS or discovery URLs.
+`make demo` is self-contained. It starts fake issuers, the broker, and a sample API on loopback ports 18082–18087, then exits.
+
+`configs/demo.yaml` listens on `127.0.0.1:8082` and expects trusted issuers on loopback ports 8083–8086. Start matching issuers, or point `trusted_issuers` at real JWKS or discovery URLs. The curl examples need a subject JWT from one of those issuers.
 
 ```bash
 curl -s http://127.0.0.1:8082/.well-known/oauth-authorization-server
@@ -155,7 +157,7 @@ make lint
 make cover
 ```
 
-Negative cases cover forged signatures, expired tokens, wrong audience, `alg=none`, HMAC confusion, replay, `jku`, chain-depth abuse, scope escalation, and policy deny. CI reports statement coverage; the suite is about 58%.
+Negative cases cover forged signatures, expired tokens, wrong audience, missing `iat`, `alg=none`, HMAC confusion, replay, `jku`, chain-depth abuse, scope escalation, and policy deny. CI reports statement coverage; the suite is about 58%.
 
 ## License
 

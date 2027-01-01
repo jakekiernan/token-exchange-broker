@@ -318,7 +318,7 @@ func TestNegativeSecurityCases(t *testing.T) {
 		}, jwt.MapClaims{
 			"iss": h.github.Issuer, "aud": h.cfg.Audience, "sub": "repo:example/payments:environment:production",
 			"repository": "example/payments", "environment": "production",
-			"jti": "jku-1", "exp": time.Now().Add(time.Minute).Unix(),
+			"jti": "jku-1", "iat": time.Now().Unix(), "exp": time.Now().Add(time.Minute).Unix(),
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -326,6 +326,23 @@ func TestNegativeSecurityCases(t *testing.T) {
 		status, _ := h.exchange(exchangeForm(raw))
 		if status == http.StatusOK {
 			t.Fatal("jku token accepted")
+		}
+	})
+
+	t.Run("missing iat", func(t *testing.T) {
+		raw, err := h.github.SignWithHeader(map[string]any{
+			"alg": "ES256", "kid": h.github.KID, "typ": "JWT",
+		}, jwt.MapClaims{
+			"iss": h.github.Issuer, "aud": h.cfg.Audience, "sub": "repo:example/payments:environment:production",
+			"repository": "example/payments", "environment": "production",
+			"jti": "no-iat-1", "exp": time.Now().Add(time.Minute).Unix(),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		status, out := h.exchange(exchangeForm(raw))
+		if status == http.StatusOK {
+			t.Fatalf("token without iat accepted: %v", out)
 		}
 	})
 }

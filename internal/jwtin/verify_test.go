@@ -112,3 +112,41 @@ func TestVerifyTrustedToken(t *testing.T) {
 		t.Fatalf("%+v", tok)
 	}
 }
+
+func TestVerifyRejectsMissingIAT(t *testing.T) {
+	iss, err := fakeissuer.New("https://trusted.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(iss.Handler())
+	t.Cleanup(srv.Close)
+	iss.Issuer = srv.URL
+	km, err := keys.NewManager(t.TempDir(), config.AlgES256, clock.Real{}, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{
+		Issuer:     "https://broker.example",
+		Audience:   "https://token-exchange.example/broker",
+		ClockSkew:  config.Duration(60 * time.Second),
+		SigningAlg: config.AlgES256,
+		TrustedIssuers: []config.TrustedIssuer{{
+			ID: "github-actions", Kind: config.KindGitHub, Issuer: srv.URL,
+			JWKSURL: srv.URL + "/jwks", Audience: "https://token-exchange.example/broker",
+			Algorithms: []string{"ES256"},
+		}},
+	}
+	v := New(cfg, jwks.New(srv.Client()), km, clock.Real{})
+	raw, err := iss.SignWithHeader(map[string]any{
+		"alg": "ES256", "kid": iss.KID, "typ": "JWT",
+	}, jwt.MapClaims{
+		"iss": srv.URL, "aud": cfg.Audience, "sub": "repo:example/payments:environment:production",
+		"jti": "no-iat", "exp": time.Now().Add(time.Minute).Unix(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v.Verify(t.Context(), raw); err == nil {
+		t.Fatal("token without iat accepted")
+	}
+}

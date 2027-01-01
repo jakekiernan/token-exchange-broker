@@ -207,12 +207,12 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (*Token, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid exp")
 	}
-	var iat time.Time
-	if claims["iat"] != nil {
-		iat, err = numericTime(claims["iat"])
-		if err != nil {
-			return nil, fmt.Errorf("invalid iat")
-		}
+	if claims["iat"] == nil {
+		return nil, fmt.Errorf("missing iat")
+	}
+	iat, err := numericTime(claims["iat"])
+	if err != nil {
+		return nil, fmt.Errorf("invalid iat")
 	}
 
 	act, err := parseAct(claims["act"])
