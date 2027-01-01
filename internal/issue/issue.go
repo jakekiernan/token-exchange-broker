@@ -16,7 +16,7 @@ import (
 
 const tokenType = "at+jwt"
 
-// Claims is an RFC 9068 access token issued by the broker.
+// Claims is an RFC 9068 access token payload.
 type Claims struct {
 	jwt.RegisteredClaims
 	ClientID string     `json:"client_id"`
@@ -24,7 +24,7 @@ type Claims struct {
 	Act      *jwtin.Act `json:"act,omitempty"`
 }
 
-// Params are the inputs for minting a downstream token.
+// Params are the inputs for one issued token.
 type Params struct {
 	Issuer     string
 	Subject    string
@@ -38,7 +38,8 @@ type Params struct {
 	Act        *jwtin.Act
 }
 
-// Mint signs an access token with the active key.
+// Mint signs an access token. Lifetime is capped by SubjectExp and ActorExp
+// so a downstream token cannot outlive the assertions that authorized it.
 func Mint(key *keys.Key, p Params) (string, string, time.Duration, error) {
 	ttl := p.TTL
 	if !p.SubjectExp.IsZero() {

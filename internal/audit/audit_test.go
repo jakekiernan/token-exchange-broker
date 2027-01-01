@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestRecordOmitsNothingSensitiveByConstruction(t *testing.T) {
+func TestRecordOmitsRawTokens(t *testing.T) {
 	var buf bytes.Buffer
 	log := slog.New(slog.NewJSONHandler(&buf, nil))
 	New(log).Record(Event{

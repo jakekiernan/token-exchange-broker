@@ -1,4 +1,4 @@
-// Package keys manages broker signing keys and JWKS publication.
+// Package keys stores broker signing keys and publishes the JWKS.
 package keys
 
 import (
@@ -28,7 +28,7 @@ const (
 	fileMode = 0o600
 )
 
-// Key is a signing key held by the broker.
+// Key is one signing key. RetiredAt is set after rotation.
 type Key struct {
 	KID       string
 	Alg       string
@@ -37,7 +37,7 @@ type Key struct {
 	RetiredAt *time.Time
 }
 
-// Manager persists signing keys and publishes a JWKS.
+// Manager loads keys from dir and publishes current public keys.
 type Manager struct {
 	mu      sync.Mutex
 	dir     string
@@ -59,7 +59,8 @@ type diskKeyMetadata struct {
 	RetiredAt *time.Time `json:"retired_at,omitempty"`
 }
 
-// NewManager loads or creates keys under dir.
+// NewManager loads keys from dir, or creates an active key if none exist.
+// retain is how long a retired public key stays on the JWKS.
 func NewManager(dir, alg string, clk clock.Clock, retain time.Duration) (*Manager, error) {
 	if clk == nil {
 		clk = clock.Real{}
@@ -67,7 +68,7 @@ func NewManager(dir, alg string, clk clock.Clock, retain time.Duration) (*Manage
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return nil, err
 	}
-	if err := chmodDir(dir); err != nil {
+	if err := os.Chmod(dir, dirMode); err != nil {
 		return nil, err
 	}
 	m := &Manager{dir: dir, alg: alg, clock: clk, retain: retain}
@@ -77,14 +78,14 @@ func NewManager(dir, alg string, clk clock.Clock, retain time.Duration) (*Manage
 	return m, nil
 }
 
-// Active returns the current signing key.
+// Active returns the key used for new signatures.
 func (m *Manager) Active() *Key {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.active
 }
 
-// Lookup returns a currently published key by kid.
+// Lookup returns a published key by kid, including recently retired keys.
 func (m *Manager) Lookup(kid string) *Key {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -100,7 +101,7 @@ func (m *Manager) Lookup(kid string) *Key {
 	return nil
 }
 
-// Rotate generates a new active key and retires the previous one.
+// Rotate installs a new active key and keeps the previous public key until retain elapses.
 func (m *Manager) Rotate() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -119,7 +120,7 @@ func (m *Manager) Rotate() error {
 	return m.persistLocked()
 }
 
-// JWKS returns the public JWKS document.
+// JWKS returns the public key set.
 func (m *Manager) JWKS() ([]byte, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -251,6 +252,7 @@ func loadKey(path string, meta diskKeyMetadata) (*Key, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Group or world access would expose the signing key on a shared host.
 	if info.Mode().Perm()&0o077 != 0 {
 		return nil, fmt.Errorf("refusing key file %s with permissions %o", path, info.Mode().Perm())
 	}
@@ -350,11 +352,7 @@ func writeFile(path string, data []byte) error {
 	return os.Rename(tmp, path)
 }
 
-func chmodDir(dir string) error {
-	return os.Chmod(dir, dirMode)
-}
-
-// ParseP256 builds a P-256 public key from uncompressed coordinates.
+// ParseP256 builds a P-256 public key from JWK x/y coordinates.
 func ParseP256(x, y []byte) (*ecdsa.PublicKey, error) {
 	if len(x) == 0 || len(y) == 0 || len(x) > 32 || len(y) > 32 {
 		return nil, fmt.Errorf("invalid P-256 coordinate length")

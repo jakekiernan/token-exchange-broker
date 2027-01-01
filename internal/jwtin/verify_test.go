@@ -33,7 +33,7 @@ func TestValidateActRejectsDeepChain(t *testing.T) {
 	}
 	cur.Subject = "leaf"
 	if err := validateAct(&act, 0); err == nil {
-		t.Fatal("expected deep chain rejection")
+		t.Fatal("deep chain accepted")
 	}
 }
 
@@ -69,7 +69,7 @@ func TestVerifyRejectsUntrustedIssuer(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := v.Verify(t.Context(), raw); err == nil {
-		t.Fatal("expected untrusted issuer error")
+		t.Fatal("untrusted issuer accepted")
 	}
 }
 

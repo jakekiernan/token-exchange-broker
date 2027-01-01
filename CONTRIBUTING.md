@@ -14,7 +14,7 @@ Use Go 1.27.5 or later. Keep GitHub Actions pinned by full commit SHA.
 
 Do not weaken JWT validation, replay protection, Cedar default-deny, or audit redaction. Add a negative test for any new rejection path.
 
-Do not commit private keys, real tokens, or employer data.
+Do not commit private keys, real tokens, or non-synthetic data.
 
 ## Pull requests
 

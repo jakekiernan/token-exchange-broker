@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -34,7 +35,7 @@ const (
 	tokenTypeAccess    = "urn:ietf:params:oauth:token-type:access_token"
 )
 
-// Server is the token exchange HTTP service.
+// Server serves token exchange, JWKS, and metadata.
 type Server struct {
 	cfg      *config.Config
 	keys     *keys.Manager
@@ -54,7 +55,7 @@ type bucket struct {
 	last   time.Time
 }
 
-// Options configures a Server.
+// Options configures a Server. Config, Keys, and Policy are required.
 type Options struct {
 	Config     *config.Config
 	Keys       *keys.Manager
@@ -65,7 +66,7 @@ type Options struct {
 	AdminToken string
 }
 
-// New constructs a Server.
+// New returns a Server. Missing Clock, Logger, or JWKS get defaults.
 func New(opt Options) (*Server, error) {
 	if opt.Config == nil || opt.Keys == nil || opt.Policy == nil {
 		return nil, fmt.Errorf("config, keys, and policy are required")
@@ -93,7 +94,7 @@ func New(opt Options) (*Server, error) {
 	}, nil
 }
 
-// Handler returns the public mux.
+// Handler is the public HTTP mux.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
@@ -103,7 +104,7 @@ func (s *Server) Handler() http.Handler {
 	return mux
 }
 
-// AdminHandler returns the admin mux.
+// AdminHandler serves key rotation. Callers must present the admin bearer token.
 func (s *Server) AdminHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /admin/v1/keys/rotate", s.handleRotate)
@@ -392,7 +393,7 @@ func (s *Server) allow(ip string) bool {
 	return true
 }
 
-func readForm(w http.ResponseWriter, r *http.Request) (mapForm, error) {
+func readForm(w http.ResponseWriter, r *http.Request) (url.Values, error) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 	ct := r.Header.Get("Content-Type")
 	if ct == "" || !strings.HasPrefix(ct, "application/x-www-form-urlencoded") {
@@ -401,17 +402,7 @@ func readForm(w http.ResponseWriter, r *http.Request) (mapForm, error) {
 	if err := r.ParseForm(); err != nil {
 		return nil, err
 	}
-	return mapForm(r.PostForm), nil
-}
-
-type mapForm map[string][]string
-
-func (m mapForm) Get(k string) string {
-	vs := m[k]
-	if len(vs) == 0 {
-		return ""
-	}
-	return vs[0]
+	return r.PostForm, nil
 }
 
 func writeOAuthError(w http.ResponseWriter, status int, code, desc string) {

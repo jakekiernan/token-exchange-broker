@@ -24,14 +24,14 @@ const (
 	minRefreshGap = 15 * time.Second
 )
 
-// Key is a verification key resolved from a JWKS.
+// Key is a verification key from a JWKS.
 type Key struct {
 	KID    string
 	Alg    string
 	Public crypto.PublicKey
 }
 
-// Fetcher caches JWKS documents for trusted issuers.
+// Fetcher caches issuer JWKS documents.
 type Fetcher struct {
 	client *http.Client
 	ttl    time.Duration
@@ -40,14 +40,12 @@ type Fetcher struct {
 }
 
 type entry struct {
-	keys      map[string]Key
-	fetched   time.Time
-	jwksURL   string
-	issuer    string
-	discovery string
+	keys    map[string]Key
+	fetched time.Time
 }
 
-// New returns a Fetcher. Redirects are refused.
+// New returns a Fetcher. Redirects are refused so a JWKS URL cannot bounce
+// the process onto an unexpected host.
 func New(client *http.Client) *Fetcher {
 	if client == nil {
 		client = &http.Client{
@@ -60,7 +58,7 @@ func New(client *http.Client) *Fetcher {
 	return &Fetcher{client: client, ttl: defaultTTL, cache: map[string]*entry{}}
 }
 
-// Resolve returns the key for kid, refreshing the issuer JWKS when needed.
+// Resolve returns the key for kid, refreshing the issuer JWKS on a miss.
 func (f *Fetcher) Resolve(ctx context.Context, iss *config.TrustedIssuer, kid string) (Key, error) {
 	if kid == "" {
 		return Key{}, fmt.Errorf("missing kid")
@@ -109,7 +107,7 @@ func (f *Fetcher) ensureLocked(ctx context.Context, iss *config.TrustedIssuer, f
 	if err != nil {
 		return nil, err
 	}
-	ent = &entry{keys: keys, fetched: now, jwksURL: jwksURL, issuer: iss.Issuer, discovery: iss.DiscoveryURL}
+	ent = &entry{keys: keys, fetched: now}
 	f.cache[iss.Issuer] = ent
 	return ent, nil
 }

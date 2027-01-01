@@ -29,6 +29,6 @@ func TestResolveAndDiscovery(t *testing.T) {
 		t.Fatalf("alg %s", key.Alg)
 	}
 	if _, err := f.Resolve(t.Context(), trusted, "missing"); err == nil {
-		t.Fatal("expected unknown kid")
+		t.Fatal("unknown kid accepted")
 	}
 }

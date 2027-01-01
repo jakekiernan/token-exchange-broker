@@ -16,7 +16,7 @@ import (
 	"github.com/jakekiernan/token-exchange-broker/internal/keys"
 )
 
-// Token is a verified inbound JWT.
+// Token is a verified subject or actor JWT.
 type Token struct {
 	Raw       string
 	Issuer    string
@@ -38,7 +38,7 @@ type Act struct {
 	Act     *Act   `json:"act,omitempty"`
 }
 
-// Depth returns the number of act nodes.
+// Depth is the number of nested act nodes, including a.
 func (a *Act) Depth() int {
 	n := 0
 	for cur := a; cur != nil; cur = cur.Act {
@@ -47,7 +47,7 @@ func (a *Act) Depth() int {
 	return n
 }
 
-// Verifier validates subject and actor tokens.
+// Verifier checks inbound JWTs against configured issuers and broker keys.
 type Verifier struct {
 	cfg   *config.Config
 	jwks  *jwks.Fetcher
@@ -56,7 +56,7 @@ type Verifier struct {
 	skew  time.Duration
 }
 
-// New constructs a Verifier.
+// New returns a Verifier. A nil clock uses the system clock.
 func New(cfg *config.Config, fetcher *jwks.Fetcher, km *keys.Manager, clk clock.Clock) *Verifier {
 	if clk == nil {
 		clk = clock.Real{}
@@ -70,7 +70,9 @@ func New(cfg *config.Config, fetcher *jwks.Fetcher, km *keys.Manager, clk clock.
 	}
 }
 
-// Verify parses and validates raw as a subject or actor token.
+// Verify checks signature, issuer, audience, alg, and required claims.
+// Token-supplied key URLs (jku, x5u, jwk) are rejected so verification
+// cannot be redirected to an attacker-controlled JWKS.
 func (v *Verifier) Verify(ctx context.Context, raw string) (*Token, error) {
 	if raw == "" || strings.Count(raw, ".") != 2 {
 		return nil, fmt.Errorf("malformed token")
@@ -167,7 +169,7 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (*Token, error) {
 		jwt.WithTimeFunc(v.clock.Now),
 	)
 	claims := jwt.MapClaims{}
-	tok, err := parser.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
+	_, err = parser.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
 		if t.Method.Alg() != alg {
 			return nil, fmt.Errorf("alg mismatch")
 		}
@@ -175,9 +177,6 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (*Token, error) {
 	})
 	if err != nil {
 		return nil, err
-	}
-	if !tok.Valid {
-		return nil, fmt.Errorf("invalid token")
 	}
 
 	gotIss, _ := claims["iss"].(string)
@@ -286,18 +285,11 @@ func audiences(v any) []string {
 }
 
 func numericTime(v any) (time.Time, error) {
-	switch t := v.(type) {
-	case float64:
-		return time.Unix(int64(t), 0).UTC(), nil
-	case json.Number:
-		n, err := t.Int64()
-		if err != nil {
-			return time.Time{}, err
-		}
-		return time.Unix(n, 0).UTC(), nil
-	default:
+	n, ok := v.(float64)
+	if !ok {
 		return time.Time{}, fmt.Errorf("not a numeric date")
 	}
+	return time.Unix(int64(n), 0).UTC(), nil
 }
 
 func parseAct(v any) (*Act, error) {

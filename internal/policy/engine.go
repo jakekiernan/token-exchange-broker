@@ -1,4 +1,4 @@
-// Package policy evaluates Cedar authorization policies for token exchange.
+// Package policy evaluates Cedar rules for token exchange.
 package policy
 
 import (
@@ -10,13 +10,13 @@ import (
 )
 
 const (
-	// ActionImpersonate is the Cedar action for exchanges without an actor token.
+	// ActionImpersonate is the Cedar action when actor_token is absent.
 	ActionImpersonate = "impersonate"
-	// ActionDelegate is the Cedar action for exchanges with an actor token.
+	// ActionDelegate is the Cedar action when actor_token is present.
 	ActionDelegate = "delegate"
 )
 
-// Request is a Cedar authorization request for one exchange.
+// Request is one Cedar authorization request.
 type Request struct {
 	Action     string
 	Audience   string
@@ -26,14 +26,14 @@ type Request struct {
 	ChainDepth int
 }
 
-// Decision is the policy outcome.
+// Decision is the Cedar outcome. Error is set when evaluation itself failed.
 type Decision struct {
 	Allowed bool
 	Reasons []string
 	Error   string
 }
 
-// Engine evaluates Cedar policies.
+// Engine holds a parsed Cedar policy set.
 type Engine struct {
 	policies *cedar.PolicySet
 }
@@ -44,19 +44,15 @@ func Load(path string) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	return LoadBytes(path, raw)
-}
-
-// LoadBytes parses Cedar policy text.
-func LoadBytes(name string, raw []byte) (*Engine, error) {
-	ps, err := cedar.NewPolicySetFromBytes(name, raw)
+	ps, err := cedar.NewPolicySetFromBytes(path, raw)
 	if err != nil {
 		return nil, fmt.Errorf("parse cedar policies: %w", err)
 	}
 	return &Engine{policies: ps}, nil
 }
 
-// Evaluate returns allow only when Cedar permits and no policy errors occur.
+// Evaluate allows only when Cedar permits and reports no evaluation errors.
+// Cedar skip-on-error would otherwise drop a broken policy and could allow.
 func (e *Engine) Evaluate(req Request) Decision {
 	principal := workloadEntity(req.Subject)
 	entities := cedar.EntityMap{

@@ -1,4 +1,4 @@
-// Package identity extracts policy attributes from verified tokens.
+// Package identity maps verified token claims onto Cedar principal attributes.
 package identity
 
 import (
@@ -6,7 +6,7 @@ import (
 	"github.com/jakekiernan/token-exchange-broker/internal/jwtin"
 )
 
-// Workload is the policy-facing identity extracted from a verified token.
+// Workload is the policy view of a verified token.
 type Workload struct {
 	IssuerID       string
 	Issuer         string
@@ -23,7 +23,7 @@ type Workload struct {
 	Scope          string
 }
 
-// FromToken extracts issuer-specific claims after verification.
+// FromToken copies issuer-specific claims. tok must already be verified.
 func FromToken(tok *jwtin.Token) Workload {
 	w := Workload{
 		IssuerID: tok.IssuerID,

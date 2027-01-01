@@ -1,4 +1,4 @@
-// Package config loads and validates broker configuration.
+// Package config loads broker YAML and fills defaults.
 package config
 
 import (
@@ -18,15 +18,15 @@ const (
 	// AlgRS256 is RSASSA-PKCS1-v1_5 with SHA-256.
 	AlgRS256 = "RS256"
 
-	// KindGitHub extracts GitHub Actions OIDC claims.
+	// KindGitHub selects GitHub Actions OIDC claim extraction.
 	KindGitHub = "github"
-	// KindKubernetes extracts projected service-account claims.
+	// KindKubernetes selects projected service-account claim extraction.
 	KindKubernetes = "kubernetes"
 	// KindSPIFFE treats sub as a SPIFFE ID.
 	KindSPIFFE = "spiffe"
-	// KindTokenMint accepts RFC 9068 access tokens from token-mint.
+	// KindTokenMint accepts RFC 9068 access tokens.
 	KindTokenMint = "token_mint"
-	// KindGeneric uses only standard JWT claims.
+	// KindGeneric uses standard JWT claims only.
 	KindGeneric = "generic"
 
 	// DefaultTTL is the issued-token lifetime when unset.
@@ -44,7 +44,7 @@ const (
 // Duration is a YAML duration string such as "5m".
 type Duration time.Duration
 
-// Duration returns the time.Duration value.
+// Duration returns d as a time.Duration.
 func (d Duration) Duration() time.Duration { return time.Duration(d) }
 
 // UnmarshalYAML parses a Go duration string.
@@ -98,7 +98,7 @@ type Audience struct {
 	DefaultScopes []string `yaml:"default_scopes"`
 }
 
-// Load reads and validates a YAML config file.
+// Load reads path and validates the result.
 func Load(path string) (*Config, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -114,7 +114,8 @@ func Load(path string) (*Config, error) {
 	return &cfg, nil
 }
 
-// Validate fills defaults and rejects unsafe or incomplete configuration.
+// Validate fills defaults and rejects incomplete or unsafe settings.
+// Public binds require AllowPublic; the admin listener stays loopback-only.
 func (c *Config) Validate() error {
 	if c.Listen == "" {
 		c.Listen = "127.0.0.1:8082"
@@ -251,7 +252,7 @@ func (t *TrustedIssuer) validate() error {
 	return nil
 }
 
-// AudienceByName returns the configured audience or nil.
+// AudienceByName returns the named audience, or nil.
 func (c *Config) AudienceByName(name string) *Audience {
 	for i := range c.Audiences {
 		if c.Audiences[i].Name == name {
@@ -261,7 +262,7 @@ func (c *Config) AudienceByName(name string) *Audience {
 	return nil
 }
 
-// IssuerByISS returns the trusted issuer with the given iss value.
+// IssuerByISS returns the trusted issuer with this iss, or nil.
 func (c *Config) IssuerByISS(iss string) *TrustedIssuer {
 	for i := range c.TrustedIssuers {
 		if c.TrustedIssuers[i].Issuer == iss {
@@ -271,7 +272,7 @@ func (c *Config) IssuerByISS(iss string) *TrustedIssuer {
 	return nil
 }
 
-// CheckFetchURL requires HTTPS, or HTTP on loopback.
+// CheckFetchURL allows HTTPS, or HTTP on loopback for local demos.
 func CheckFetchURL(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -320,7 +321,7 @@ func contains(list []string, want string) bool {
 	return false
 }
 
-// JoinScopes returns a space-delimited scope string.
+// JoinScopes formats scopes for the OAuth scope claim.
 func JoinScopes(scopes []string) string {
 	return strings.Join(scopes, " ")
 }

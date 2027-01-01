@@ -18,13 +18,13 @@ const (
 	tokenTypeAccess    = "urn:ietf:params:oauth:token-type:access_token"
 )
 
-// Client posts RFC 8693 token exchange requests.
+// Client posts token exchange requests to TokenURL.
 type Client struct {
 	TokenURL   string
 	HTTPClient *http.Client
 }
 
-// Request is a token exchange request.
+// Request is one RFC 8693 exchange.
 type Request struct {
 	SubjectToken     string
 	SubjectTokenType string
@@ -34,7 +34,7 @@ type Request struct {
 	Scope            string
 }
 
-// Response is a successful token exchange response.
+// Response is a successful exchange.
 type Response struct {
 	AccessToken     string `json:"access_token"`
 	IssuedTokenType string `json:"issued_token_type"`
@@ -43,7 +43,7 @@ type Response struct {
 	Scope           string `json:"scope"`
 }
 
-// Error is an OAuth error response.
+// Error is an OAuth error from the token endpoint.
 type Error struct {
 	Status      int
 	Code        string `json:"error"`
@@ -57,7 +57,7 @@ func (e *Error) Error() string {
 	return e.Code
 }
 
-// Exchange performs the token exchange.
+// Exchange posts req and returns the issued token.
 func (c *Client) Exchange(ctx context.Context, req Request) (*Response, error) {
 	if c.TokenURL == "" {
 		return nil, fmt.Errorf("token URL is required")

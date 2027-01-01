@@ -41,6 +41,6 @@ func TestExchangeError(t *testing.T) {
 	c := &Client{TokenURL: srv.URL}
 	_, err := c.Exchange(context.Background(), Request{SubjectToken: "sub"})
 	if err == nil {
-		t.Fatal("expected error")
+		t.Fatal("error response accepted")
 	}
 }

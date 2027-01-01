@@ -21,10 +21,10 @@ func TestRotateKeepsRetiredKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	if m.Active().KID == old {
-		t.Fatal("active kid did not change")
+		t.Fatal("kid unchanged")
 	}
 	if m.Lookup(old) == nil {
-		t.Fatal("retired key should remain published")
+		t.Fatal("retired key missing")
 	}
 	raw, err := m.JWKS()
 	if err != nil {
@@ -46,6 +46,6 @@ func TestRefuseWorldReadableKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := NewManager(dir, config.AlgES256, clock.Real{}, time.Hour); err == nil {
-		t.Fatal("expected permission error")
+		t.Fatal("loaded world-readable key")
 	}
 }

@@ -215,7 +215,7 @@ func TestNegativeSecurityCases(t *testing.T) {
 		tok := h.githubToken(jwt.MapClaims{"aud": "https://other.example"})
 		status, _ := h.exchange(exchangeForm(tok))
 		if status == http.StatusOK {
-			t.Fatal("wrong audience accepted")
+			t.Fatal("accepted")
 		}
 	})
 
@@ -233,7 +233,7 @@ func TestNegativeSecurityCases(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// Force the trusted kid so verification uses GitHub's key against a foreign signature.
+		// Keep the trusted kid so the broker verifies with GitHub's key.
 		parts := strings.Split(raw, ".")
 		header := map[string]any{"alg": "ES256", "kid": h.github.KID, "typ": "JWT"}
 		hb, _ := json.Marshal(header)
@@ -269,7 +269,7 @@ func TestNegativeSecurityCases(t *testing.T) {
 		tok := h.githubToken(nil)
 		status, _ := h.exchange(exchangeForm(tok))
 		if status != http.StatusOK {
-			t.Fatal("first use should succeed")
+			t.Fatal("first use failed")
 		}
 		status, out := h.exchange(exchangeForm(tok))
 		if status == http.StatusOK {
@@ -358,7 +358,6 @@ func TestDelegationAndChainDepth(t *testing.T) {
 		t.Fatalf("act %#v", act)
 	}
 
-	// Build an actor token that already has a nested act chain deeper than max_act_depth=2.
 	deepActor, err := h.spiffe.Mint(jwt.MapClaims{
 		"iss": h.spiffe.Issuer,
 		"aud": h.cfg.Audience,
