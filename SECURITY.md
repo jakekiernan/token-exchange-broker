@@ -8,7 +8,7 @@ Include the affected version or commit, a description of the impact, and steps t
 
 ## Scope
 
-This project is a portfolio token-exchange broker. Demo keys, issuers, and tokens are synthetic and must not be reused.
+Demo keys, issuers, and tokens are synthetic. Do not reuse them.
 
 ## Operational notes
 

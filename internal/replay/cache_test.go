@@ -15,7 +15,7 @@ func TestConsumeRejectsReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := c.Consume("iss", "jti-1", exp); err == nil {
-		t.Fatal("expected replay error")
+		t.Fatal("replay accepted")
 	}
 	if err := c.Consume("other", "jti-1", exp); err != nil {
 		t.Fatal(err)

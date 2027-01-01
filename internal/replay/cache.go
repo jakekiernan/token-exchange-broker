@@ -1,4 +1,4 @@
-// Package replay remembers subject and actor token identifiers until expiry.
+// Package replay remembers subject and actor token jti values until expiry.
 package replay
 
 import (
@@ -11,7 +11,7 @@ import (
 
 const defaultMaxEntries = 100_000
 
-// Cache remembers subject and actor token jti values until expiry.
+// Cache is an in-memory jti set. A process restart forgets entries.
 type Cache struct {
 	mu         sync.Mutex
 	clock      clock.Clock
@@ -19,7 +19,7 @@ type Cache struct {
 	seen       map[string]time.Time
 }
 
-// New returns an empty replay cache.
+// New returns an empty cache. maxEntries <= 0 uses the default cap.
 func New(clk clock.Clock, maxEntries int) *Cache {
 	if clk == nil {
 		clk = clock.Real{}
@@ -30,7 +30,7 @@ func New(clk clock.Clock, maxEntries int) *Cache {
 	return &Cache{clock: clk, maxEntries: maxEntries, seen: map[string]time.Time{}}
 }
 
-// Consume records issuer+jti until exp. A second use is an error.
+// Consume records issuer+jti until exp. A second use before exp is an error.
 func (c *Cache) Consume(issuer, jti string, exp time.Time) error {
 	if issuer == "" || jti == "" {
 		return fmt.Errorf("issuer and jti are required")
@@ -56,12 +56,4 @@ func (c *Cache) purgeLocked(now time.Time) {
 			delete(c.seen, k)
 		}
 	}
-}
-
-// Len returns the number of unexpired entries. Test helper.
-func (c *Cache) Len() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.purgeLocked(c.clock.Now())
-	return len(c.seen)
 }

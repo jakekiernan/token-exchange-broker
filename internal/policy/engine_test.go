@@ -22,14 +22,14 @@ func TestDemoPolicyAllowAndDeny(t *testing.T) {
 		Scopes: []string{"orders:read"}, Subject: github,
 	})
 	if !allow.Allowed {
-		t.Fatalf("expected allow, got %+v", allow)
+		t.Fatalf("%+v", allow)
 	}
 	denyScope := eng.Evaluate(Request{
 		Action: ActionImpersonate, Audience: "api://orders",
 		Scopes: []string{"orders:write"}, Subject: github,
 	})
 	if denyScope.Allowed {
-		t.Fatal("write scope should be denied")
+		t.Fatal("orders:write allowed")
 	}
 	denyRepo := eng.Evaluate(Request{
 		Action: ActionImpersonate, Audience: "api://orders",
@@ -37,7 +37,7 @@ func TestDemoPolicyAllowAndDeny(t *testing.T) {
 		Subject: identity.Workload{IssuerID: "github-actions", Repository: "example/other", Environment: "production"},
 	})
 	if denyRepo.Allowed {
-		t.Fatal("wrong repo should be denied")
+		t.Fatal("wrong repo allowed")
 	}
 }
 
@@ -53,6 +53,6 @@ func TestDelegationPolicy(t *testing.T) {
 		Actor:   &actor, ChainDepth: 1,
 	})
 	if !dec.Allowed {
-		t.Fatalf("expected delegation allow, got %+v", dec)
+		t.Fatalf("%+v", dec)
 	}
 }

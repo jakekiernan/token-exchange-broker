@@ -1,4 +1,4 @@
-// Package fakeissuer is a local OIDC-style issuer for tests and the offline demo.
+// Package fakeissuer is a local JWT issuer for tests and make demo.
 package fakeissuer
 
 import (
@@ -9,19 +9,20 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// Issuer is a local OIDC-style issuer for tests and the offline demo.
+// Issuer signs ES256 JWTs and serves discovery plus JWKS.
 type Issuer struct {
 	Issuer string
 	KID    string
 	priv   *ecdsa.PrivateKey
 }
 
-// New generates an ES256 issuer.
+// New generates an ES256 issuer with the given iss value.
 func New(issuer string) (*Issuer, error) {
 	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -37,9 +38,6 @@ func New(issuer string) (*Issuer, error) {
 	)
 	return &Issuer{Issuer: issuer, KID: thumbprint(canon), priv: priv}, nil
 }
-
-// Public returns the ECDSA public key.
-func (i *Issuer) Public() *ecdsa.PublicKey { return &i.priv.PublicKey }
 
 // Handler serves discovery and JWKS.
 func (i *Issuer) Handler() http.Handler {
@@ -66,7 +64,7 @@ func (i *Issuer) handleJWKS(w http.ResponseWriter, _ *http.Request) {
 	_, _ = w.Write(raw)
 }
 
-// JWKS returns the public JWKS document.
+// JWKS returns the public key set.
 func (i *Issuer) JWKS() ([]byte, error) {
 	x, y, err := uncompressedXY(&i.priv.PublicKey)
 	if err != nil {
@@ -85,32 +83,17 @@ func (i *Issuer) JWKS() ([]byte, error) {
 	})
 }
 
-// Mint signs a JWT with the given claims. Standard time claims are filled when missing.
+// Mint signs a JWT. Missing iss/iat/nbf/exp/jti are filled in.
 func (i *Issuer) Mint(claims jwt.MapClaims, ttl time.Duration) (string, error) {
-	now := time.Now().UTC()
-	if _, ok := claims["iss"]; !ok {
-		claims["iss"] = i.Issuer
-	}
-	if _, ok := claims["iat"]; !ok {
-		claims["iat"] = now.Unix()
-	}
-	if _, ok := claims["nbf"]; !ok {
-		claims["nbf"] = now.Unix()
-	}
-	if _, ok := claims["exp"]; !ok {
-		claims["exp"] = now.Add(ttl).Unix()
-	}
-	if _, ok := claims["jti"]; !ok {
-		claims["jti"] = randomID()
-	}
-	tok := jwt.NewWithClaims(jwt.SigningMethodES256, claims)
-	tok.Header["kid"] = i.KID
-	tok.Header["typ"] = "JWT"
-	return tok.SignedString(i.priv)
+	return i.sign(claims, ttl, "JWT")
 }
 
-// MintAccess signs an RFC 9068-style access token.
+// MintAccess signs an RFC 9068 access token (typ=at+jwt).
 func (i *Issuer) MintAccess(claims jwt.MapClaims, ttl time.Duration) (string, error) {
+	return i.sign(claims, ttl, "at+jwt")
+}
+
+func (i *Issuer) sign(claims jwt.MapClaims, ttl time.Duration, typ string) (string, error) {
 	now := time.Now().UTC()
 	if _, ok := claims["iss"]; !ok {
 		claims["iss"] = i.Issuer
@@ -129,11 +112,11 @@ func (i *Issuer) MintAccess(claims jwt.MapClaims, ttl time.Duration) (string, er
 	}
 	tok := jwt.NewWithClaims(jwt.SigningMethodES256, claims)
 	tok.Header["kid"] = i.KID
-	tok.Header["typ"] = "at+jwt"
+	tok.Header["typ"] = typ
 	return tok.SignedString(i.priv)
 }
 
-// SignWithHeader signs claims with a custom header, used for negative tests.
+// SignWithHeader signs claims with a caller-supplied JOSE header.
 func (i *Issuer) SignWithHeader(header map[string]any, claims jwt.MapClaims) (string, error) {
 	tok := jwt.NewWithClaims(jwt.SigningMethodES256, claims)
 	for k, v := range header {
@@ -148,10 +131,7 @@ func writeJSON(w http.ResponseWriter, v any) {
 }
 
 func stringsTrim(s string) string {
-	for len(s) > 0 && s[len(s)-1] == '/' {
-		s = s[:len(s)-1]
-	}
-	return s
+	return strings.TrimRight(s, "/")
 }
 
 func uncompressedXY(pub *ecdsa.PublicKey) ([]byte, []byte, error) {

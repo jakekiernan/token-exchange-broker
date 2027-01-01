@@ -1,4 +1,4 @@
-// Command broker serves the OAuth 2.0 token exchange API.
+// Command broker serves RFC 8693 token exchange.
 package main
 
 import (

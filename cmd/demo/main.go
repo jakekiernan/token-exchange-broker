@@ -1,4 +1,4 @@
-// Command demo runs an offline token-exchange walkthrough on synthetic data.
+// Command demo runs the offline exchange walkthrough.
 package main
 
 import (

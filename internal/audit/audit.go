@@ -1,11 +1,9 @@
-// Package audit writes token-exchange decision logs without raw tokens.
+// Package audit writes token-exchange decisions. Raw tokens are never logged.
 package audit
 
-import (
-	"log/slog"
-)
+import "log/slog"
 
-// Event is a token-exchange decision record. It never includes raw tokens.
+// Event is one exchange decision.
 type Event struct {
 	Decision   string
 	Reason     string
@@ -27,7 +25,7 @@ type Logger struct {
 	log *slog.Logger
 }
 
-// New returns an audit logger.
+// New returns an audit logger. A nil logger uses slog.Default.
 func New(log *slog.Logger) *Logger {
 	if log == nil {
 		log = slog.Default()

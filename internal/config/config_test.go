@@ -12,7 +12,7 @@ func TestLoadDemoConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	if cfg.Issuer == "" || len(cfg.TrustedIssuers) != 4 {
-		t.Fatalf("unexpected config: %+v", cfg)
+		t.Fatalf("%+v", cfg)
 	}
 }
 
@@ -22,7 +22,7 @@ func TestLoadDockerConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !cfg.AllowPublic {
-		t.Fatal("docker config should allow public listen")
+		t.Fatal("AllowPublic")
 	}
 }
 
@@ -30,7 +30,7 @@ func TestValidateRejectsHMACAlg(t *testing.T) {
 	cfg := validConfig()
 	cfg.TrustedIssuers[0].Algorithms = []string{"HS256"}
 	if err := cfg.Validate(); err == nil {
-		t.Fatal("expected error")
+		t.Fatal("accepted")
 	}
 }
 
@@ -38,7 +38,7 @@ func TestValidateRejectsPublicBind(t *testing.T) {
 	cfg := validConfig()
 	cfg.Listen = "0.0.0.0:8082"
 	if err := cfg.Validate(); err == nil {
-		t.Fatal("expected error")
+		t.Fatal("accepted")
 	}
 }
 
@@ -50,7 +50,7 @@ func TestCheckFetchURL(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := CheckFetchURL("http://example.com/jwks"); err == nil {
-		t.Fatal("expected error")
+		t.Fatal("accepted")
 	}
 }
 
@@ -70,6 +70,6 @@ func validConfig() *Config {
 
 func TestLoadMissingFile(t *testing.T) {
 	if _, err := Load(filepath.Join(os.TempDir(), "missing-txb.yaml")); err == nil {
-		t.Fatal("expected error")
+		t.Fatal("accepted")
 	}
 }

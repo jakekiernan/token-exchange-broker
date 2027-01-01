@@ -1,9 +1,9 @@
-// Package clock provides a replaceable time source.
+// Package clock is a replaceable time source for tests.
 package clock
 
 import "time"
 
-// Clock supplies the current time. Tests inject a fixed clock.
+// Clock supplies the current time.
 type Clock interface {
 	Now() time.Time
 }
@@ -11,7 +11,7 @@ type Clock interface {
 // Real uses the system clock.
 type Real struct{}
 
-// Now returns time.Now.
+// Now returns the system time.
 func (Real) Now() time.Time { return time.Now() }
 
 // Fixed returns a constant instant.
