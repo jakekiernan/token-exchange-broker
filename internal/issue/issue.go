@@ -34,6 +34,7 @@ type Params struct {
 	TTL        time.Duration
 	Now        time.Time
 	SubjectExp time.Time
+	ActorExp   time.Time
 	Act        *jwtin.Act
 }
 
@@ -42,6 +43,12 @@ func Mint(key *keys.Key, p Params) (string, string, time.Duration, error) {
 	ttl := p.TTL
 	if !p.SubjectExp.IsZero() {
 		remain := p.SubjectExp.Sub(p.Now)
+		if remain < ttl {
+			ttl = remain
+		}
+	}
+	if !p.ActorExp.IsZero() {
+		remain := p.ActorExp.Sub(p.Now)
 		if remain < ttl {
 			ttl = remain
 		}

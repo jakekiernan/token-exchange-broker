@@ -23,6 +23,20 @@ func TestActDepth(t *testing.T) {
 	}
 }
 
+func TestValidateActRejectsDeepChain(t *testing.T) {
+	var act Act
+	cur := &act
+	for i := 0; i < 17; i++ {
+		cur.Subject = "hop"
+		cur.Act = &Act{}
+		cur = cur.Act
+	}
+	cur.Subject = "leaf"
+	if err := validateAct(&act, 0); err == nil {
+		t.Fatal("expected deep chain rejection")
+	}
+}
+
 func TestVerifyRejectsUntrustedIssuer(t *testing.T) {
 	iss, err := fakeissuer.New("https://trusted.example")
 	if err != nil {

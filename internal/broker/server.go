@@ -280,7 +280,7 @@ func (s *Server) handleToken(w http.ResponseWriter, r *http.Request) {
 	}
 
 	now := s.clock.Now().UTC()
-	raw, jti, ttl, err := issue.Mint(s.keys.Active(), issue.Params{
+	params := issue.Params{
 		Issuer:     s.cfg.Issuer,
 		Subject:    subject.Subject,
 		Audience:   audience,
@@ -290,7 +290,11 @@ func (s *Server) handleToken(w http.ResponseWriter, r *http.Request) {
 		Now:        now,
 		SubjectExp: subject.ExpiresAt,
 		Act:        issuedAct,
-	})
+	}
+	if actor != nil {
+		params.ActorExp = actor.ExpiresAt
+	}
+	raw, jti, ttl, err := issue.Mint(s.keys.Active(), params)
 	if err != nil {
 		writeOAuthError(w, http.StatusInternalServerError, "server_error", "could not mint token")
 		return

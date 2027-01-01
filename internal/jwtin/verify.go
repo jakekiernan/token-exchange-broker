@@ -312,10 +312,23 @@ func parseAct(v any) (*Act, error) {
 	if err := json.Unmarshal(raw, &act); err != nil {
 		return nil, fmt.Errorf("invalid act")
 	}
-	if act.Subject == "" {
-		return nil, fmt.Errorf("act.sub is required")
+	if err := validateAct(&act, 0); err != nil {
+		return nil, err
 	}
 	return &act, nil
+}
+
+func validateAct(a *Act, depth int) error {
+	if a == nil {
+		return nil
+	}
+	if depth >= 16 {
+		return fmt.Errorf("act chain too deep")
+	}
+	if a.Subject == "" {
+		return fmt.Errorf("act.sub is required")
+	}
+	return validateAct(a.Act, depth+1)
 }
 
 func contains(list []string, want string) bool {

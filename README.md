@@ -153,7 +153,7 @@ docker build -t token-exchange-broker .
 docker run --rm -p 8082:8082 token-exchange-broker -config /app/configs/docker.yaml
 ```
 
-The image runs as a non-root user. `configs/docker.yaml` binds `0.0.0.0` for container port publishing; put TLS in front of any non-loopback deployment. Trusted issuer URLs in that file are placeholders and must be replaced.
+The image runs as a non-root user. `configs/docker.yaml` binds `0.0.0.0` for container port publishing. Put TLS in front of any non-loopback deployment. Replace the trusted issuer URLs in that file before using it outside a local experiment.
 
 ## Tests
 
